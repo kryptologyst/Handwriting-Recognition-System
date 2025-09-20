@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Handwriting Recognition System</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: #2d3748;
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #718096;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: start;
+        }
+
+        .drawing-section {
+            text-align: center;
+        }
+
+        .canvas-container {
+            border: 3px dashed #e2e8f0;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: #f7fafc;
+        }
+
+        #drawingCanvas {
+            border: 2px solid #cbd5e0;
+            border-radius: 10px;
+            cursor: crosshair;
+            background: white;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: #4299e1;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #3182ce;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e0;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+        }
+
+        .prediction-section {
+            background: #f7fafc;
+            border-radius: 15px;
+            padding: 30px;
+        }
+
+        .prediction-result {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .prediction-digit {
+            font-size: 4rem;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 20px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #48bb78, #38a169);
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+
+        .confidence-text {
+            color: #4a5568;
+            font-weight: 500;
+        }
+
+        .stats-section {
+            margin-top: 30px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .stat-label {
+            color: #718096;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 3px solid #e2e8f0;
+            border-top: 3px solid #4299e1;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .success {
+            background: #c6f6d5;
+            color: #2f855a;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .recent-predictions {
+            margin-top: 30px;
+        }
+
+        .prediction-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .prediction-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .prediction-digit-small {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #2d3748;
+            width: 30px;
+            text-align: center;
+        }
+
+        .prediction-details {
+            color: #4a5568;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 30px;
+            }
+            
+            .container {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-pen-fancy"></i> Handwriting Recognition</h1>
+            <p>Draw a digit (0-9) and get instant AI-powered recognition</p>
+        </div>
+
+        <div class="main-content">
+            <div class="drawing-section">
+                <div class="canvas-container">
+                    <canvas id="drawingCanvas" width="280" height="280"></canvas>
+                </div>
+                
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="predictDigit()">
+                        <i class="fas fa-brain"></i> Predict
+                    </button>
+                    <button class="btn btn-secondary" onclick="clearCanvas()">
+                        <i class="fas fa-eraser"></i> Clear
+                    </button>
+                </div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing your handwriting...</p>
+                </div>
+
+                <div class="error" id="error"></div>
+                <div class="success" id="success"></div>
+            </div>
+
+            <div class="prediction-section">
+                <div class="prediction-result" id="predictionResult">
+                    <div class="prediction-digit" id="predictionDigit">?</div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" id="confidenceFill" style="width: 0%"></div>
+                    </div>
+                    <div class="confidence-text" id="confidenceText">Draw a digit to get started</div>
+                </div>
+
+                <div class="stats-section">
+                    <h3><i class="fas fa-chart-bar"></i> Model Statistics</h3>
+                    <div class="stats-grid" id="statsGrid">
+                        <div class="stat-item">
+                            <div class="stat-value" id="accuracy">--</div>
+                            <div class="stat-label">Accuracy</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="predictionsCount">0</div>
+                            <div class="stat-label">Predictions</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="recent-predictions">
+                    <h3><i class="fas fa-history"></i> Recent Predictions</h3>
+                    <div id="recentPredictions">
+                        <p style="color: #718096; text-align: center; margin-top: 20px;">
+                            No predictions yet. Draw a digit to get started!
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class HandwritingApp {
+            constructor() {
+                this.canvas = document.getElementById('drawingCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.isDrawing = false;
+                this.predictionsCount = 0;
+                
+                this.setupCanvas();
+                this.loadStats();
+                this.loadRecentPredictions();
+            }
+
+            setupCanvas() {
+                // Set canvas background
+                this.ctx.fillStyle = 'white';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Set drawing properties
+                this.ctx.strokeStyle = 'black';
+                this.ctx.lineWidth = 8;
+                this.ctx.lineCap = 'round';
+                this.ctx.lineJoin = 'round';
+
+                // Mouse events
+                this.canvas.addEventListener('mousedown', (e) => this.startDrawing(e));
+                this.canvas.addEventListener('mousemove', (e) => this.draw(e));
+                this.canvas.addEventListener('mouseup', () => this.stopDrawing());
+                this.canvas.addEventListener('mouseout', () => this.stopDrawing());
+
+                // Touch events for mobile
+                this.canvas.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    const mouseEvent = new MouseEvent('mousedown', {
+                        clientX: touch.clientX,
+                        clientY: touch.clientY
+                    });
+                    this.canvas.dispatchEvent(mouseEvent);
+                });
+
+                this.canvas.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    const mouseEvent = new MouseEvent('mousemove', {
+                        clientX: touch.clientX,
+                        clientY: touch.clientY
+                    });
+                    this.canvas.dispatchEvent(mouseEvent);
+                });
+
+                this.canvas.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    const mouseEvent = new MouseEvent('mouseup', {});
+                    this.canvas.dispatchEvent(mouseEvent);
+                });
+            }
+
+            startDrawing(e) {
+                this.isDrawing = true;
+                this.ctx.beginPath();
+                this.ctx.moveTo(e.offsetX, e.offsetY);
+            }
+
+            draw(e) {
+                if (!this.isDrawing) return;
+                
+                this.ctx.lineTo(e.offsetX, e.offsetY);
+                this.ctx.stroke();
+            }
+
+            stopDrawing() {
+                this.isDrawing = false;
+            }
+
+            clearCanvas() {
+                this.ctx.fillStyle = 'white';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                this.hidePrediction();
+            }
+
+            async predictDigit() {
+                const imageData = this.canvas.toDataURL('image/png');
+                
+                // Check if canvas has content
+                const imageDataCheck = this.canvas.toDataURL('image/png');
+                if (imageDataCheck === this.canvas.toDataURL('image/png', 1.0)) {
+                    this.showError('Please draw a digit first!');
+                    return;
+                }
+
+                this.showLoading(true);
+                this.hideError();
+                this.hideSuccess();
+
+                try {
+                    const response = await fetch('/predict', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            image: imageData,
+                            user_id: 'web_user'
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        this.showPrediction(result.prediction, result.confidence);
+                        this.predictionsCount++;
+                        this.updateStats();
+                        this.loadRecentPredictions();
+                        this.showSuccess(`Prediction successful! Confidence: ${(result.confidence * 100).toFixed(1)}%`);
+                    } else {
+                        this.showError(result.error || 'Prediction failed');
+                    }
+                } catch (error) {
+                    this.showError('Network error. Please try again.');
+                    console.error('Prediction error:', error);
+                } finally {
+                    this.showLoading(false);
+                }
+            }
+
+            showPrediction(digit, confidence) {
+                document.getElementById('predictionDigit').textContent = digit;
+                document.getElementById('confidenceFill').style.width = `${confidence * 100}%`;
+                document.getElementById('confidenceText').textContent = 
+                    `Confidence: ${(confidence * 100).toFixed(1)}%`;
+            }
+
+            hidePrediction() {
+                document.getElementById('predictionDigit').textContent = '?';
+                document.getElementById('confidenceFill').style.width = '0%';
+                document.getElementById('confidenceText').textContent = 'Draw a digit to get started';
+            }
+
+            showLoading(show) {
+                document.getElementById('loading').style.display = show ? 'block' : 'none';
+            }
+
+            showError(message) {
+                const errorDiv = document.getElementById('error');
+                errorDiv.textContent = message;
+                errorDiv.style.display = 'block';
+                setTimeout(() => errorDiv.style.display = 'none', 5000);
+            }
+
+            hideError() {
+                document.getElementById('error').style.display = 'none';
+            }
+
+            showSuccess(message) {
+                const successDiv = document.getElementById('success');
+                successDiv.textContent = message;
+                successDiv.style.display = 'block';
+                setTimeout(() => successDiv.style.display = 'none', 3000);
+            }
+
+            hideSuccess() {
+                document.getElementById('success').style.display = 'none';
+            }
+
+            async loadStats() {
+                try {
+                    const response = await fetch('/stats');
+                    const result = await response.json();
+                    
+                    if (result.success && result.stats.test_accuracy) {
+                        document.getElementById('accuracy').textContent = 
+                            `${(result.stats.test_accuracy * 100).toFixed(1)}%`;
+                    }
+                } catch (error) {
+                    console.error('Error loading stats:', error);
+                }
+            }
+
+            updateStats() {
+                document.getElementById('predictionsCount').textContent = this.predictionsCount;
+            }
+
+            async loadRecentPredictions() {
+                try {
+                    const response = await fetch('/predictions?limit=5');
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        this.displayRecentPredictions(result.predictions);
+                    }
+                } catch (error) {
+                    console.error('Error loading recent predictions:', error);
+                }
+            }
+
+            displayRecentPredictions(predictions) {
+                const container = document.getElementById('recentPredictions');
+                
+                if (predictions.length === 0) {
+                    container.innerHTML = `
+                        <p style="color: #718096; text-align: center; margin-top: 20px;">
+                            No predictions yet. Draw a digit to get started!
+                        </p>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = predictions.map(pred => `
+                    <div class="prediction-item">
+                        <div class="prediction-info">
+                            <div class="prediction-digit-small">${pred.prediction}</div>
+                            <div class="prediction-details">
+                                <div>Confidence: ${(pred.confidence * 100).toFixed(1)}%</div>
+                                <div style="font-size: 0.8rem; color: #a0aec0;">
+                                    ${new Date(pred.timestamp).toLocaleString()}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Global functions for button clicks
+        function predictDigit() {
+            app.predictDigit();
+        }
+
+        function clearCanvas() {
+            app.clearCanvas();
+        }
+
+        // Initialize app when page loads
+        let app;
+        document.addEventListener('DOMContentLoaded', () => {
+            app = new HandwritingApp();
+        });
+    </script>
+</body>
+</html>
